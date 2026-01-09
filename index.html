@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>소방시험 OX 퀴즈</title>
+    <style>
+        /* [CSS 스타일] - 깔끔하고 반응형인 UI 구성 */
+        :root {
+            --primary-color: #333;
+            --blue-color: #2196F3;
+            --red-color: #F44336;
+            --bg-color: #f5f7fa;
+        }
+
+        body {
+            font-family: 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: var(--bg-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        /* 메인 컨테이너 */
+        .container {
+            width: 100%;
+            max-width: 500px;
+            background: white;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+            border-radius: 12px;
+            padding: 30px;
+            min-height: 400px;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            overflow: hidden;
+        }
+
+        h1, h2 { text-align: center; color: var(--primary-color); }
+        
+        /* 화면 전환용 클래스 */
+        .screen { display: none; height: 100%; flex-direction: column; justify-content: space-between; flex: 1;}
+        .active { display: flex; }
+
+        /* 시작 화면 */
+        #start-screen { justify-content: center; align-items: center; }
+        .btn-start {
+            padding: 15px 40px;
+            font-size: 1.5rem;
+            background-color: var(--blue-color);
+            color: white;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+        .btn-start:hover { transform: scale(1.05); }
+
+        /* 퀴즈 화면 */
+        .quiz-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        .btn-end {
+            background-color: #999;
+            color: white;
+            border: none;
+            padding: 5px 15px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.9rem;
+        }
+
+        .question-box {
+            flex: 1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 1.4rem;
+            font-weight: bold;
+            text-align: center;
+            line-height: 1.5;
+            padding: 20px 0;
+            word-break: keep-all;
+        }
+
+        .answer-buttons {
+            display: flex;
+            gap: 15px;
+            margin-top: 20px;
+        }
+        
+        .btn-ox {
+            flex: 1;
+            height: 100px;
+            font-size: 3rem;
+            font-weight: bold;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            color: white;
+            transition: opacity 0.2s;
+        }
+        .btn-o { background-color: var(--blue-color); }
+        .btn-x { background-color: var(--red-color); }
+        .btn-ox:active { opacity: 0.8; }
+
+        /* 해설 모달 (오답 시 등장) */
+        #explanation-modal {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.85);
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 30px;
+            box-sizing: border-box;
+            text-align: center;
+            color: white;
+            z-index: 100;
+        }
+        #explanation-modal.show { display: flex; }
+        .modal-title { font-size: 2rem; color: var(--red-color); margin-bottom: 20px; font-weight: bold; }
+        .modal-text { font-size: 1.1rem; line-height: 1.6; margin-bottom: 30px; }
+        .btn-next {
+            padding: 12px 30px;
+            background-color: white;
+            color: black;
+            border: none;
+            border-radius: 25px;
+            font-size: 1rem;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        /* 결과 화면 */
+        #result-screen { justify-content: start; }
+        .result-title { margin-bottom: 20px; border-bottom: 2px solid #ddd; padding-bottom: 10px; }
+        .wrong-list {
+            overflow-y: auto;
+            max-height: 400px;
+            padding-right: 5px;
+        }
+        .wrong-item {
+            background: #fff0f0;
+            border: 1px solid #ffcccc;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 15px;
+            font-size: 0.95rem;
+        }
+        .wrong-q { font-weight: bold; margin-bottom: 8px; }
+        .wrong-choice { color: var(--red-color); font-size: 0.9rem; }
+        .wrong-exp { margin-top: 8px; color: #555; font-size: 0.9rem; line-height: 1.4; }
+        .restart-area { text-align: center; margin-top: 20px; }
+        .empty-msg { text-align: center; color: var(--blue-color); font-size: 1.2rem; margin-top: 50px; }
+
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div id="start-screen" class="screen active">
+        <h1>소방시험 OX 퀴즈</h1>
+        <p style="color:#666; margin-bottom:30px;">문제을 읽고 O, X를 선택하세요.</p>
+        <button class="btn-start" onclick="startQuiz()">START</button>
+    </div>
+
+    <div id="quiz-screen" class="screen">
+        <div class="quiz-header">
+            <span id="progress-text">문제 1 / 10</span>
+            <button class="btn-end" onclick="endQuiz()">END</button>
+        </div>
+        
+        <div class="question-box" id="question-text">
+            문제 내용이 여기에 표시됩니다.
+        </div>
+
+        <div class="answer-buttons">
+            <button class="btn-ox btn-o" onclick="checkAnswer('O')">O</button>
+            <button class="btn-ox btn-x" onclick="checkAnswer('X')">X</button>
+        </div>
+    </div>
+
+    <div id="result-screen" class="screen">
+        <h2 class="result-title">결과 확인</h2>
+        <div id="wrong-answers-container" class="wrong-list">
+            </div>
+        <div class="restart-area">
+            <button class="btn-start" style="font-size:1rem; padding:10px 25px;" onclick="location.reload()">처음으로</button>
+        </div>
+    </div>
+
+    <div id="explanation-modal">
+        <div class="modal-title">오답입니다!</div>
+        <div class="modal-text" id="modal-explanation">
+            해설 내용이 여기에 나옵니다.
+        </div>
+        <button class="btn-next" onclick="closeModalAndNext()">다음 문제 ▶</button>
+    </div>
+</div>
+
+<script>
+    // [데이터 영역] 사용자 제공 데이터를 이 배열에 넣으시면 됩니다.
+    // 주의: 사용자가 제공할 정확한 데이터를 이곳에 붙여넣어 주세요.
+    const quizData = [
+        {
+            "question": "소화기 사용 시 바람을 등지도록 한다.",
+            "answer": "O",
+            "explanation": "바람을 등지면 연기 및 불꽃이 얼굴 쪽으로 날아오는 것을 막을 수 있다."
+        },
+        {
+            "question": "옥내소화전은 소방대만 사용할 수 있다.",
+            "answer": "X",
+            "explanation": "옥내소화전은 초기 화재 시 일반인도 사용할 수 있다."
+        },
+        // 테스트용 추가 데이터 (필요 시 삭제 가능)
+        {
+            "question": "CO2 소화기는 질식 효과를 주된 소화 작용으로 한다.",
+            "answer": "O",
+            "explanation": "이산화탄소 소화기는 산소 농도를 낮추어 불을 끄는 질식 소화가 주 원리이다."
+        }
+    ];
+
+    // [로직 영역]
+    let currentQuestionIndex = 0;
+    let wrongAnswers = []; // 틀린 문제 저장용 배열
+
+    const startScreen = document.getElementById('start-screen');
+    const quizScreen = document.getElementById('quiz-screen');
+    const resultScreen = document.getElementById('result-screen');
+    
+    const questionText = document.getElementById('question-text');
+    const progressText = document.getElementById('progress-text');
+    const modal = document.getElementById('explanation-modal');
+    const modalExplanation = document.getElementById('modal-explanation');
+    const wrongContainer = document.getElementById('wrong-answers-container');
+
+    // 1. 퀴즈 시작
+    function startQuiz() {
+        currentQuestionIndex = 0;
+        wrongAnswers = [];
+        startScreen.classList.remove('active');
+        quizScreen.classList.add('active');
+        loadQuestion();
+    }
+
+    // 2. 문제 로드
+    function loadQuestion() {
+        // 모든 문제를 다 풀었을 경우 종료
+        if (currentQuestionIndex >= quizData.length) {
+            endQuiz();
+            return;
+        }
+
+        const currentData = quizData[currentQuestionIndex];
+        questionText.textContent = currentData.question;
+        progressText.textContent = `문제 ${currentQuestionIndex + 1} / ${quizData.length}`;
+    }
+
+    // 3. 정답 체크
+    function checkAnswer(userChoice) {
+        const currentData = quizData[currentQuestionIndex];
+
+        if (userChoice === currentData.answer) {
+            // 정답인 경우: 바로 다음 문제로
+            currentQuestionIndex++;
+            loadQuestion();
+        } else {
+            // 오답인 경우: 기록 후 해설 모달 표시
+            wrongAnswers.push({
+                question: currentData.question,
+                userChoice: userChoice,
+                correctAnswer: currentData.answer,
+                explanation: currentData.explanation
+            });
+            showExplanation(currentData.explanation);
+        }
+    }
+
+    // 4. 해설 보여주기 (오답 시)
+    function showExplanation(text) {
+        modalExplanation.textContent = text;
+        modal.classList.add('show');
+    }
+
+    // 5. 모달 닫고 다음 문제로 이동
+    function closeModalAndNext() {
+        modal.classList.remove('show');
+        currentQuestionIndex++;
+        loadQuestion();
+    }
+
+    // 6. 퀴즈 종료 및 결과 표시
+    function endQuiz() {
+        quizScreen.classList.remove('active');
+        resultScreen.classList.add('active');
+        renderResults();
+    }
+
+    // 7. 결과 화면 렌더링 (틀린 문제 목록)
+    function renderResults() {
+        wrongContainer.innerHTML = ''; // 기존 내용 초기화
+
+        if (wrongAnswers.length === 0) {
+            wrongContainer.innerHTML = '<div class="empty-msg">🎉 축하합니다!<br>모든 문제를 맞히셨습니다.</div>';
+            return;
+        }
+
+        wrongAnswers.forEach((item, index) => {
+            const div = document.createElement('div');
+            div.className = 'wrong-item';
+            div.innerHTML = `
+                <div class="wrong-q">Q. ${item.question}</div>
+                <div class="wrong-choice">
+                    내가 쓴 답: ${item.userChoice} / 정답: <strong>${item.correctAnswer}</strong>
+                </div>
+                <div class="wrong-exp">💡 ${item.explanation}</div>
+            `;
+            wrongContainer.appendChild(div);
+        });
+    }
+</script>
+
+</body>
+</html>
